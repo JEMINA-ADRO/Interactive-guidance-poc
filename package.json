@@ -1,0 +1,1 @@
+{"name":"aurora-autonomous-guidance-poc","version":"0.1.0","private":true,"description":"Optional frontend highlighting dependency for local demo","dependencies":{"driver.js":"1.3.6"}}
