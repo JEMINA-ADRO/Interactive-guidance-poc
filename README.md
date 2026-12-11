@@ -1,50 +1,107 @@
-# Ask Aurora — autonomous screen guidance POC
+# Ask Aurora — Interactive Screen Guidance POC
 
-A local, fictional broker portal with a real Gemini decision engine and an independent browser action executor. This is not connected to Aurora or any real client records.
+An experimental broker portal demonstrating context-aware screen guidance and autonomous workflow execution. The local version uses Gemini to decide the next UI action; the browser validates and executes only supported actions. All records are fictional. This is not connected to the real Aurora application.
 
-## Run on Windows (or macOS/Linux)
+## Demonstration
 
-1. Extract this ZIP, open the extracted folder in VS Code, and open a terminal in that folder.
-2. Make sure Python 3.10+ is installed (`python --version`, or `py --version` on Windows).
-3. Run `python server.py` (on Windows, `py server.py` is also fine).
-4. Paste your Gemini API key at the hidden terminal prompt and press Enter. Nothing appearing while typing/pasting is normal. The key is kept in the Python process, never embedded in HTML or saved to disk by this demo. You may alternatively set `GEMINI_API_KEY` in your terminal environment before starting.
-5. Open http://localhost:8000 in Chrome or Edge. Keep the terminal running. Select **Gemini · live** and **Autonomous** (the defaults).
-6. Try the two sample questions. Watch the highlighted control, action trace, DOM snapshot and token counts. Stop agent cancels further browser actions; an already submitted provider request may still finish.
+- **Guided mode:** highlights the relevant controls and waits for the broker to act.
+- **Autonomous mode:** observes the current DOM, selects an action, executes it and verifies the resulting state.
+- **Human review:** prospect creation stops at the review screen; nothing is saved.
+- **Technical inspector:** displays available controls, structured decisions, action history and token counts (live mode).
 
-No pip packages are required. The Python backend uses the standard library and calls the Gemini Developer API over HTTPS. Internet access and an eligible Google AI Studio API key are required for live mode. The default model is `gemini-3.5-flash-lite`; availability and quotas depend on your project. If that model is unavailable, use an eligible model listed in your AI Studio account by setting `GEMINI_MODEL` before starting the server (PowerShell: `$env:GEMINI_MODEL = "your-model-id"`; Bash: `export GEMINI_MODEL=your-model-id`). No automatic paid-model fallback is implemented. Check your project billing settings before testing.
+The standalone browser demonstration is in `docs/index.html`. Open it directly in a browser, or publish the `docs` folder through GitHub Pages if permitted. It uses a scripted decision engine and native CSS highlighting; no API key, Python server or live AI requests are required. The Gemini-powered version runs locally using the setup below.
 
-If port 8000 is occupied, run `python server.py --port 8080` and open http://localhost:8080.
+## Screenshots
 
-### Optional: enable actual Driver.js
+These screenshots were captured from the scripted browser demonstration, not from live Gemini responses or the actual Aurora portal.
 
-Native CSS highlights work without extra installations. To also use Driver.js in autonomous mode, install Node.js/npm, then run `npm install` in the project folder and restart Python. The pinned dependency is served locally from `node_modules/driver.js/dist`; no CDN is required. The inspector reports the active highlight engine. Guided mode and requests for missing input use native highlighting so the broker can continue interacting with the chat. Driver.js integration is optional and was not runtime-tested here.
+### Guided navigation
 
-### Offline test mode
+The broker is shown the next control to select.
 
-Run `python server.py --offline`, then select **Test engine · scripted**. Alternatively open `index.html` directly and select the test engine. It has deliberately limited predefined decision logic. Live mode does not silently fall back to it if Gemini fails.
+![Guided navigation](screenshots/01-guided-navigation.png)
 
-## Suggested demo
+### Dropdown option highlighting
 
-- From Home, ask **Generate a client report for the last 30 days.** The agent should navigate, select the period, generate a fictional result and stop.
-- Navigate manually to Quotes, then ask **Prepare a prospect for Demo Construction with Public liability insurance.** It should find the relevant route, fill the supplied information and stop on Review Prospect. Nothing is saved.
-- Reset, then ask **Generate a client report**. The agent should ask which period is needed. Reply **90 days**. It can then resume.
-- Switch to Guided to have the broker click each highlighted control instead.
-- Use Stop agent during a run to cancel further actions. A model response with an unknown target or unverified completion is rejected.
+The custom dropdown allows the exact option to be highlighted rather than only the field itself.
 
-## Design
+![Dropdown option highlighting](screenshots/02-dropdown-guidance.png)
 
-`index.html`: mock UI, DOM snapshot, current application state, agent loop, validation, highlighting, click/fill execution, inspector. `server.py`: localhost-only HTTP server, API key handling, Gemini request and JSON-schema response. `package.json`: optional Driver.js dependency.
+### Autonomous prospect preparation
 
-On each iteration the browser sends the goal, visible UI controls (stable IDs, labels, allowed action and available option values), current state and a short action trace to the backend. Gemini returns one JSON decision: `goal`, `action`, `target_id`, `value`, `message`. The browser checks the response, highlights the target, executes only allowlisted actions, observes the new state and repeats. Maximum 12 decisions per run, repeat detection, cancellation and actual UI completion checks are included. The live model is not given JavaScript execution access. The two supported workflows are described in the system prompt; there is no real RAG integration yet. Arbitrary Aurora workflows are not supported by this demo.
+The demo navigates, fills supplied details and stops for review.
 
-## Test status and limitations
+![Autonomous prospect review](screenshots/03-autonomous-prospect.png)
 
-Chromium tests executed using an in-memory HTML page: autonomous report, autonomous prospect review, guided report, missing-input pause/resume, and rejection of an invalid target from a mocked live response. Python server syntax checked. Actual Gemini API calls require your key and have not been tested here. Optional Driver.js loading and real localhost navigation were not browser-tested because this environment restricts browser navigation. A live server smoke test on your machine is the next step.
+## Run the live Gemini version locally
 
-Only synthetic information should be entered. No policy binding, payment, email sending, or real record creation exists in this demo. Production would require authenticated backend APIs, user permissions, auditing, approved model deployments, accessible UI integration, security review and explicit approval for consequential actions. This localhost development server is not a production Azure deployment.
+Requirements: Python 3.10+, an eligible Gemini API key, and internet access. Node.js/npm is optional for Driver.js.
+
+On Windows, from the project folder in PowerShell:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in a local `.env` file using `.env.example` as a template. The default model is `gemini-3.5-flash-lite`; verify availability and quotas in your Google AI Studio project. Keep credentials outside Git and preferably outside synchronized folders. Do not expose a key in the HTML or in screenshots.
+
+Optional: install the pinned Driver.js dependency using `npm install` (or `npm.cmd install` in Windows PowerShell).
+
+Start the local backend:
+
+```powershell
+.\.venv\Scripts\python.exe server.py
+```
+
+Open http://localhost:8000 and select **Gemini · live**. Choose Guided or Autonomous execution. Keep the terminal running. For macOS/Linux, use `python3 -m venv .venv` and `.venv/bin/python` instead. If port 8000 is occupied, pass `--port 8080` to the server and open the corresponding URL.
+
+For local offline testing, run the server with `--offline` and select **Test engine · scripted**, or open the standalone `docs/index.html` file.
+
+## Example prompts
+
+| Prompt | Expected result |
+| --- | --- |
+| Generate a client report for the last 30 days. | Navigate to reports, select a period and generate a sample report. |
+| Prepare a prospect for Demo Construction with Public liability insurance. | Fill supplied details and stop at prospect review. |
+| Generate a client report. | Ask for a report period; reply with `90 days`. |
+
+Try the first prompt in Guided mode to see individual dropdown option highlighting. Use Stop agent to cancel further UI actions; a previously submitted provider request may still finish.
+
+## Technical design
+
+```text
+User goal + current DOM
+          |
+          v
+Decision engine (Gemini locally / scripted in browser demo)
+          |
+          v
+Structured JSON decision
+          |
+          v
+Validate action and target -> highlight / execute
+          |
+          v
+Observe updated application state -> repeat or stop
+```
+
+The browser supplies stable control identifiers, supported actions, available options, application state and a short action history. The model returns `goal`, `action`, `target_id`, `value` and `message`. Application code validates the response; the model cannot execute arbitrary JavaScript. The loop has a 12-decision budget, repeat detection, cancellation and completion checks.
+
+- `index.html`: local UI, DOM extraction, guided/autonomous loop, action validation and inspector.
+- `server.py`: localhost Python backend, environment configuration, Gemini API request and schema validation.
+- `package.json`: optional Driver.js dependency (autonomous highlighting). Guided mode uses native CSS, including the custom dropdown.
+- `docs/index.html`: self-contained scripted browser demonstration for optional static hosting.
+
+## Testing and limitations
+
+The updated standalone demonstration was exercised in an in-memory Chromium browser: guided report generation with exact dropdown option highlighting, autonomous report generation and autonomous prospect review all passed. The screenshots above were captured during these scripted tests. Live Gemini behavior, latency, token cost and Driver.js runtime integration should be verified separately on the local installation; no live test count or measured savings are claimed here. The original `test_browser.py` predates the dropdown change and may need updating before reuse.
+
+The POC supports two sample business workflows; it does not cover arbitrary Aurora operations. No RAG integration, real records, binding, payments or external communications are included. GitHub Pages can host the static demo, not the Python server. Full remote Gemini operation would need a separately deployed, authenticated backend and approved credential management. The localhost server is not production-ready.
 
 ## References
 
-- Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
-- Gemini structured outputs: https://ai.google.dev/gemini-api/docs/structured-output
-- Driver.js installation: https://driverjs.com/docs/installation
+- [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
+- [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output)
+- [Driver.js installation](https://driverjs.com/docs/installation)
+- [GitHub Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
